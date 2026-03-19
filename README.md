@@ -39,8 +39,8 @@ The workbench ships three downsampling algorithms from the
 ### Single algorithm (`/series/{id}`)
 
 Compare one algorithm's output against the original series. Select the algorithm
-and its parameter, then view the overlay chart with fitness statistics (RMSE,
-max deviation, compression ratio, processing time).
+and its parameter, then view the overlay chart with fitness statistics (RMSE, max
+deviation, compression ratio, processing time).
 
 ### Compare all (`/series/{id}/compare-all`)
 
@@ -71,6 +71,19 @@ the data points in the visible range and re-runs the algorithms on that subset,
 giving you a detailed view of how each algorithm handles local features. A
 **Reset zoom** button appears to return to the full series.
 
+## Bundled datasets
+
+The ingestion script (`deno task ingest`) loads six public time-series datasets:
+
+| Dataset                         | Points | Source                |
+| ------------------------------- | -----: | --------------------- |
+| Daily Sunspot Number            |  ~73k  | SILSO                 |
+| Atmospheric CO2 — Mauna Loa    |  ~800  | NOAA GML              |
+| Global Earthquakes M>=4.0       | ~519k  | USGS ComCat           |
+| California Seismicity M>=3.0    |  ~11k  | USGS ComCat           |
+| Chicago O'Hare Hourly Temp      | ~458k  | NOAA ASOS via IEM     |
+| Household Power Consumption     |   ~2M  | UCI ML Repository     |
+
 ## Development
 
 | Task                                | Command                    |
@@ -80,6 +93,9 @@ giving you a detailed view of how each algorithm handles local features. A
 | Build frontend                      | `deno task build:frontend` |
 | Watch frontend                      | `deno task watch:frontend` |
 | Run tests                           | `./gradlew test`           |
+| Lint (Java)                         | `./gradlew checkstyleMain` |
+| Lint (TypeScript)                   | `deno lint`                |
+| Type check (TypeScript)             | `deno check`               |
 | Regenerate jOOQ after schema change | `./gradlew setup`          |
 | Ingest datasets                     | `deno task ingest`         |
 
@@ -88,3 +104,4 @@ giving you a detailed view of how each algorithm handles local features. A
 - **Backend**: Java 25, Javalin 7, jOOQ 3.20, PostgreSQL 17, JTE, Jackson
 - **Frontend**: Vanilla TypeScript, uPlot, Deno + esbuild
 - **Build**: Gradle (Kotlin DSL), Flyway migrations
+- **Quality**: Checkstyle (Java), Deno lint + check (TypeScript)
