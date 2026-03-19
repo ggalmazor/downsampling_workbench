@@ -157,6 +157,21 @@ tasks.register("setup") {
     dependsOn("generateJooq")
 }
 
+// Build frontend bundles via Deno + esbuild.
+tasks.register<Exec>("buildFrontend") {
+    group = "development"
+    description = "Bundles TypeScript frontend via Deno + esbuild"
+    commandLine("sh", "-lc", "deno task build:frontend")
+}
+
+// Build frontend then start the server.
+tasks.register("dev") {
+    group = "development"
+    description = "Builds frontend and runs the server"
+    dependsOn("buildFrontend")
+    finalizedBy("run")
+}
+
 // Pass .env values to the app process; real env vars take precedence.
 tasks.named<JavaExec>("run") {
     dotEnv.forEach { (key, value) ->
