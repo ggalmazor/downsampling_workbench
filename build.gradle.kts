@@ -86,7 +86,7 @@ dependencies {
     testImplementation(platform("org.junit:junit-bom:5.12.2"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
-    testImplementation("org.assertj:assertj-core:3.27.3")
+    testImplementation("org.hamcrest:hamcrest:3.0")
     testImplementation("org.flywaydb:flyway-core:12.1.1")
     testImplementation("org.flywaydb:flyway-database-postgresql:12.1.1")
 }

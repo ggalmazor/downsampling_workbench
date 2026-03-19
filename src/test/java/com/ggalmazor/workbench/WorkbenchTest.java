@@ -1,0 +1,56 @@
+package com.ggalmazor.workbench;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import static com.ggalmazor.workbench.db.generated.Tables.SERIES;
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.*;
+
+class WorkbenchTest {
+
+  @BeforeEach
+  void setUp() {
+    TestDatabase.reset();
+  }
+
+  @Test
+  void returns_empty_catalogue_when_no_datasets_exist() {
+    assertThat(new Workbench(TestDatabase.dsl()).listDatasets(), is(empty()));
+  }
+
+  @Test
+  void returns_all_datasets_ordered_by_name() {
+    var dsl = TestDatabase.dsl();
+    dsl.insertInto(SERIES).set(SERIES.NAME, "Zebra").execute();
+    dsl.insertInto(SERIES).set(SERIES.NAME, "Alpha").execute();
+
+    var names = new Workbench(dsl).listDatasets().stream()
+      .map(Dataset::name)
+      .toList();
+
+    assertThat(names, contains("Alpha", "Zebra"));
+  }
+
+  @Test
+  void dataset_carries_all_descriptive_metadata() {
+    var dsl = TestDatabase.dsl();
+    dsl.insertInto(SERIES)
+      .set(SERIES.NAME, "CO₂ Levels")
+      .set(SERIES.DESCRIPTION, "Mauna Loa CO₂ readings")
+      .set(SERIES.SOURCE_URL, "https://example.com/co2.csv")
+      .set(SERIES.X_LABEL, "Year")
+      .set(SERIES.Y_LABEL, "ppm")
+      .set(SERIES.POINT_COUNT, 800L)
+      .execute();
+
+    var dataset = new Workbench(dsl).listDatasets().getFirst();
+
+    assertThat(dataset.name(), is("CO₂ Levels"));
+    assertThat(dataset.description(), is("Mauna Loa CO₂ readings"));
+    assertThat(dataset.sourceUrl(), is("https://example.com/co2.csv"));
+    assertThat(dataset.xLabel(), is("Year"));
+    assertThat(dataset.yLabel(), is("ppm"));
+    assertThat(dataset.pointCount(), is(800L));
+  }
+}
