@@ -41,7 +41,7 @@
     <label id="param-label">
       Buckets
       <input id="param-input" type="number" name="param"
-             value="${(int) param}" min="2" step="1" placeholder="e.g. 100">
+             value="${param}" placeholder="e.g. 100">
     </label>
     <button type="submit">Apply</button>
   </form>
