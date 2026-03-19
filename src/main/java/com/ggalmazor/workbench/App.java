@@ -22,18 +22,22 @@ public class App {
   public static void main(String[] args) {
     var env = System.getenv();
 
-    var dataSource = buildDataSource(
-      env.getOrDefault("DB_URL", "jdbc:postgresql://localhost:5432/workbench"),
-      env.getOrDefault("DB_USER", "workbench"),
-      env.getOrDefault("DB_PASSWORD", "workbench"));
+    var dbHost     = env.getOrDefault("DB_HOST",     "localhost");
+    var dbPort     = env.getOrDefault("DB_PORT",     "5432");
+    var dbName     = env.getOrDefault("DB_NAME",     "workbench");
+    var dbUser     = env.getOrDefault("DB_USER",     "workbench");
+    var dbPassword = env.getOrDefault("DB_PASSWORD", "workbench");
+    var dbUrl      = "jdbc:postgresql://" + dbHost + ":" + dbPort + "/" + dbName;
 
+    var dataSource = buildDataSource(dbUrl, dbUser, dbPassword);
     var dsl = DSL.using(dataSource, SQLDialect.POSTGRES);
     var templateEngine = buildTemplateEngine();
 
     var app = buildApp(dsl, templateEngine);
-    app.start(Integer.parseInt(env.getOrDefault("PORT", "7070")));
+    var port = Integer.parseInt(env.getOrDefault("PORT", "7070"));
+    app.start(port);
 
-    log.info("Downsampling Workbench running on http://localhost:{}", env.getOrDefault("PORT", "7070"));
+    log.info("Downsampling Workbench running on http://localhost:{}", port);
     Runtime.getRuntime().addShutdownHook(new Thread(app::stop));
   }
 

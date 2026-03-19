@@ -32,9 +32,32 @@ repositories {
     mavenCentral()
 }
 
-val dbUrl      = System.getenv("DB_URL")      ?: "jdbc:postgresql://localhost:5432/workbench"
-val dbUser     = System.getenv("DB_USER")     ?: "workbench"
-val dbPassword = System.getenv("DB_PASSWORD") ?: "workbench"
+// ---------------------------------------------------------------------------
+// .env loading — process environment takes precedence over .env file.
+// ---------------------------------------------------------------------------
+fun loadDotEnv(): Map<String, String> {
+    val f = rootProject.file(".env")
+    if (!f.exists()) return emptyMap()
+    return f.readLines()
+        .filter { it.isNotBlank() && !it.startsWith("#") }
+        .mapNotNull { line ->
+            val idx = line.indexOf('=')
+            if (idx > 0) line.substring(0, idx).trim() to line.substring(idx + 1).trim()
+            else null
+        }
+        .toMap()
+}
+
+val dotEnv = loadDotEnv()
+
+fun env(key: String, default: String): String = System.getenv(key) ?: dotEnv[key] ?: default
+
+val dbHost     = env("DB_HOST",     "localhost")
+val dbPort     = env("DB_PORT",     "5432")
+val dbName     = env("DB_NAME",     "workbench")
+val dbUser     = env("DB_USER",     "workbench")
+val dbPassword = env("DB_PASSWORD", "workbench")
+val dbUrl      = "jdbc:postgresql://$dbHost:$dbPort/$dbName"
 
 dependencies {
     // Web
@@ -134,6 +157,19 @@ tasks.register("setup") {
     dependsOn("generateJooq")
 }
 
+// Pass .env values to the app process; real env vars take precedence.
+tasks.named<JavaExec>("run") {
+    dotEnv.forEach { (key, value) ->
+        if (System.getenv(key) == null) environment(key, value)
+    }
+}
+
+// Pass resolved DB params to tests as system properties.
 tasks.test {
     useJUnitPlatform()
+    systemProperty("DB_HOST",     dbHost)
+    systemProperty("DB_PORT",     dbPort)
+    systemProperty("DB_NAME",     dbName)
+    systemProperty("DB_USER",     dbUser)
+    systemProperty("DB_PASSWORD", dbPassword)
 }
