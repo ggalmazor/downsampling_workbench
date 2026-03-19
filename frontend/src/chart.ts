@@ -28,67 +28,41 @@ function renderChart(container: HTMLElement, data: ComparisonResponse): void {
     return;
   }
 
-  const origXs = data.original.map(s => s.x);
+  // The downsampled series is a subset of the original points.
+  // Align it to the shared x-axis by using null where a point was not selected.
+  // uPlot will draw a continuous line between non-null values, which gives the
+  // correct visual: the piecewise-linear approximation overlaid on the original.
+  const reducedMap = new Map(data.reduced.map(s => [s.x, s.y]));
+  const xs     = data.original.map(s => s.x);
   const origYs = data.original.map(s => s.y);
-  const redXs  = data.reduced.map(s => s.x);
-  const redYs  = data.reduced.map(s => s.y);
+  const redYs  = data.original.map(s => reducedMap.get(s.x) ?? null) as (number | null)[];
 
-  // uPlot requires a shared x-axis; we render original and reduced as separate
-  // charts stacked inside the same container so x scales stay aligned.
-  renderSingleSeries(container, origXs, origYs, {
-    label:  "Original",
-    stroke: "#d1d5db",
-    width:  1,
-    xLabel: container.dataset.xLabel ?? "x",
-    yLabel: container.dataset.yLabel ?? "y",
-    height: 160,
-  });
-
-  renderSingleSeries(container, redXs, redYs, {
-    label:  "Downsampled",
-    stroke: "#2563eb",
-    width:  2,
-    points: { show: true, size: 4, fill: "#2563eb" },
-    xLabel: container.dataset.xLabel ?? "x",
-    yLabel: container.dataset.yLabel ?? "y",
-    height: 160,
-  });
-}
-
-interface SeriesOpts {
-  label:  string;
-  stroke: string;
-  width:  number;
-  points?: { show: boolean; size: number; fill: string };
-  xLabel: string;
-  yLabel: string;
-  height: number;
-}
-
-function renderSingleSeries(
-  container: HTMLElement,
-  xs: number[],
-  ys: number[],
-  opts: SeriesOpts,
-): void {
-  const div = document.createElement("div");
-  container.appendChild(div);
-
-  const uOpts: uPlot.Options = {
+  const opts: uPlot.Options = {
     width:  container.clientWidth || 900,
-    height: opts.height,
+    height: 960,
     series: [
       {},
-      { label: opts.label, stroke: opts.stroke, width: opts.width, points: opts.points },
+      {
+        label:  "Original",
+        stroke: "#9ca3af",
+        width:  1,
+        points: { show: false },
+      },
+      {
+        label:  "Downsampled",
+        stroke: "#2563eb",
+        width:  2,
+        points: { show: true, size: 5, fill: "#2563eb" },
+      },
     ],
     axes: [
-      { label: opts.xLabel },
-      { label: opts.yLabel },
+      { label: container.dataset.xLabel ?? "x" },
+      { label: container.dataset.yLabel ?? "y" },
     ],
     legend: { show: true },
   };
 
-  new uPlot(uOpts, [xs, ys], div);
+  new uPlot(opts, [xs, origYs, redYs], container);
 }
 
 document.querySelectorAll<HTMLElement>("[data-dataset-id]").forEach(mountChart);
