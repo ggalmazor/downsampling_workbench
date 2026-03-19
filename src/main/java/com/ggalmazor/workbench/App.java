@@ -69,11 +69,7 @@ public class App {
         var id        = Long.parseLong(ctx.pathParam("id"));
         var algorithm = ctx.queryParamAsClass("algorithm", String.class).getOrDefault("lttb");
         var param     = ctx.queryParamAsClass("param",     Double.class).getOrDefault(100.0);
-        var reduction = switch (algorithm) {
-          case "rdp" -> Reduction.rdp(param);
-          case "pip" -> Reduction.pip((int) param.doubleValue());
-          default    -> Reduction.lttb((int) param.doubleValue());
-        };
+        var reduction = Reduction.from(algorithm, param);
         ctx.json(workbench.compare(id, reduction));
       });
     });
