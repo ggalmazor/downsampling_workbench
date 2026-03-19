@@ -17,7 +17,7 @@ function mountChart(container: HTMLElement): void {
   fetch(`/api/series/${datasetId}/compare?algorithm=${algorithm}&param=${param}`)
     .then(r => r.json() as Promise<ComparisonResponse>)
     .then(data => renderChart(container, data))
-    .catch(err => { container.textContent = `Failed to load: ${err}`; });
+    .catch(err => { console.error(err); container.textContent = `Failed to load: ${err}`; });
 }
 
 function renderChart(container: HTMLElement, data: ComparisonResponse): void {

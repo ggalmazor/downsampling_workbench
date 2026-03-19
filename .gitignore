@@ -21,6 +21,10 @@ data/
 .vscode/
 *.swp
 *.swo
+.classpath
+.project
+.settings/
+bin/
 
 # OS
 .DS_Store
