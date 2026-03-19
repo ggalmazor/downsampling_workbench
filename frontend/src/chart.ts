@@ -14,64 +14,98 @@ function mountChart(container: HTMLElement): void {
   const algorithm = container.dataset.algorithm ?? "lttb";
   const param     = container.dataset.param ?? "100";
 
-  fetch(`/api/series/${datasetId}/compare?algorithm=${algorithm}&param=${param}`)
-    .then(r => r.json() as Promise<ComparisonResponse>)
-    .then(data => renderChart(container, data))
-    .catch(err => { console.error(err); container.textContent = `Failed to load: ${err}`; });
-}
+  let currentPlot: uPlot | null = null;
+  let statsEl: HTMLElement | null = null;
+  let resetBtn: HTMLButtonElement | null = null;
+  let userZoomed = false;
+  let zoomed = false;
 
-function renderChart(container: HTMLElement, data: ComparisonResponse): void {
-  container.innerHTML = "";
+  function fetchAndRender(xMin?: number, xMax?: number): void {
+    let url = `/api/series/${datasetId}/compare?algorithm=${algorithm}&param=${param}`;
+    if (xMin != null && xMax != null) url += `&xMin=${xMin}&xMax=${xMax}`;
 
-  if (data.original.length === 0) {
-    container.innerHTML =
-      `<p style="color:#888;padding:2rem;text-align:center">
-         No data points found for this series.<br>
-         Run <code>deno task ingest</code> to load test datasets.
-       </p>`;
-    return;
+    fetch(url)
+      .then(r => r.json() as Promise<ComparisonResponse>)
+      .then(data => render(data, xMin, xMax))
+      .catch(err => { console.error(err); container.textContent = `Failed to load: ${err}`; });
   }
 
-  // The downsampled series is a subset of the original points.
-  // Align it to the shared x-axis by using null where a point was not selected.
-  // uPlot will draw a continuous line between non-null values, which gives the
-  // correct visual: the piecewise-linear approximation overlaid on the original.
-  const reducedMap = new Map(data.reduced.map(s => [s.x, s.y]));
-  const xs     = data.original.map(s => s.x);
-  const origYs = data.original.map(s => s.y);
-  const redYs  = data.original.map(s => reducedMap.get(s.x) ?? null) as (number | null)[];
+  function render(data: ComparisonResponse, xMin?: number, xMax?: number): void {
+    if (data.original.length === 0) {
+      container.innerHTML =
+        `<p style="color:#888;padding:2rem;text-align:center">
+           No data points found for this series.<br>
+           Run <code>deno task ingest</code> to load test datasets.
+         </p>`;
+      return;
+    }
 
-  const opts: uPlot.Options = {
-    width:  container.clientWidth || 900,
-    height: 500,
-    series: [
-      {},
-      {
-        label:  "Original",
-        stroke: "#9ca3af",
-        width:  1,
-        points: { show: false },
-      },
-      {
-        label:    "Downsampled",
-        stroke:   "#2563eb",
-        width:    2,
-        spanGaps: true,
-        points:   { show: true, size: 5, fill: "#2563eb" },
-      },
-    ],
-    axes: [
-      { label: container.dataset.xLabel ?? "x" },
-      { label: container.dataset.yLabel ?? "y" },
-    ],
-    legend: { show: true },
-  };
+    zoomed = xMin != null && xMax != null;
 
-  new uPlot(opts, [xs, origYs, redYs], container);
-  renderStats(container, data);
+    const reducedMap = new Map(data.reduced.map(s => [s.x, s.y]));
+    const xs     = data.original.map(s => s.x);
+    const origYs = data.original.map(s => s.y);
+    const redYs  = data.original.map(s => reducedMap.get(s.x) ?? null) as (number | null)[];
+
+    const opts: uPlot.Options = {
+      width:  container.clientWidth || 900,
+      height: 500,
+      series: [
+        {},
+        {
+          label:  "Original",
+          stroke: "#9ca3af",
+          width:  1,
+          points: { show: false },
+        },
+        {
+          label:    "Downsampled",
+          stroke:   "#2563eb",
+          width:    2,
+          spanGaps: true,
+          points:   { show: true, size: 5, fill: "#2563eb" },
+        },
+      ],
+      axes: [
+        { label: container.dataset.xLabel ?? "x" },
+        { label: container.dataset.yLabel ?? "y" },
+      ],
+      legend: { show: true },
+      hooks: {
+        setSelect: [() => { userZoomed = true; }],
+        setScale: [(u: uPlot, scaleKey: string) => {
+          if (scaleKey !== "x" || !userZoomed) return;
+          userZoomed = false;
+
+          const min = u.scales.x.min!;
+          const max = u.scales.x.max!;
+          fetchAndRender(min, max);
+        }],
+      },
+    };
+
+    if (currentPlot) currentPlot.destroy();
+    if (statsEl) statsEl.remove();
+    if (resetBtn) resetBtn.remove();
+
+    container.innerHTML = "";
+    currentPlot = new uPlot(opts, [xs, origYs, redYs], container);
+
+    statsEl = renderStats(container, data);
+
+    if (zoomed) {
+      resetBtn = document.createElement("button");
+      resetBtn.textContent = "Reset zoom";
+      resetBtn.className = "reset-zoom";
+      resetBtn.addEventListener("click", () => fetchAndRender());
+      container.appendChild(resetBtn);
+    }
+  }
+
+  fetchAndRender();
 }
 
-function renderStats(container: HTMLElement, data: ComparisonResponse): void {
+function renderStats(container: HTMLElement, data: ComparisonResponse): HTMLElement {
   const stats = document.createElement("dl");
   stats.style.cssText =
     "display:flex;gap:2rem;margin:0.75rem 0 0;font-size:0.875rem;color:#555;list-style:none;padding:0";
@@ -101,6 +135,7 @@ function renderStats(container: HTMLElement, data: ComparisonResponse): void {
   }
 
   container.appendChild(stats);
+  return stats;
 }
 
 document.querySelectorAll<HTMLElement>("[data-dataset-id]").forEach(mountChart);
