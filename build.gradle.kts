@@ -38,7 +38,8 @@ val dbPassword = System.getenv("DB_PASSWORD") ?: "workbench"
 
 dependencies {
     // Web
-    implementation("io.javalin:javalin:6.7.0")
+    implementation("io.javalin:javalin:7.1.0")
+    implementation("io.javalin:javalin-rendering-jte:7.1.0")
     implementation("com.fasterxml.jackson.core:jackson-databind:2.18.3")
 
     // Templates
