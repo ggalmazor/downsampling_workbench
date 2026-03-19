@@ -1,0 +1,14 @@
+<!DOCTYPE suppressions PUBLIC
+  "-//Checkstyle//DTD SuppressionFilter Configuration 1.2//EN"
+  "https://checkstyle.org/dtds/suppressions_1_2.dtd">
+
+<suppressions>
+  <!-- jOOQ generated code -->
+  <suppress checks=".*" files="[\\/]db[\\/]generated[\\/]" />
+  <!-- Test methods use snake_case for readability -->
+  <suppress checks="MethodName" files="[\\/]src[\\/]test[\\/]" />
+  <!-- Star imports are fine in tests (Hamcrest matchers) -->
+  <suppress checks="AvoidStarImport" files="[\\/]src[\\/]test[\\/]" />
+  <!-- Tests don't need javadoc -->
+  <suppress checks="MissingJavadoc.*" files="[\\/]src[\\/]test[\\/]" />
+</suppressions>
