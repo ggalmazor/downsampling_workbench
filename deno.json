@@ -1,0 +1,12 @@
+{
+  "compilerOptions": {
+    "lib": ["dom", "dom.iterable", "esnext"]
+  },
+  "imports": {
+    "uplot": "npm:uplot@1.6.31"
+  },
+  "tasks": {
+    "build:frontend": "deno run --allow-read --allow-write --allow-env --allow-net --allow-run frontend/build.ts",
+    "watch:frontend": "deno run --allow-read --allow-write --allow-env --allow-net --allow-run --watch=frontend/src frontend/build.ts"
+  }
+}

@@ -6,6 +6,7 @@ import gg.jte.ContentType;
 import gg.jte.TemplateEngine;
 import gg.jte.resolve.DirectoryCodeResolver;
 import io.javalin.Javalin;
+import io.javalin.http.staticfiles.Location;
 import io.javalin.rendering.template.JavalinJte;
 import org.jooq.DSLContext;
 import org.jooq.SQLDialect;
@@ -47,11 +48,30 @@ public class App {
 
     return Javalin.create(config -> {
       config.fileRenderer(new JavalinJte(templateEngine));
-      config.staticFiles.add("/static", io.javalin.http.staticfiles.Location.CLASSPATH);
+      config.staticFiles.add("/static", Location.CLASSPATH);
 
       config.routes.get("/", ctx ->
         ctx.render("index.jte", Map.of("datasets", workbench.listDatasets()))
       );
+
+      config.routes.get("/series/{id}", ctx -> {
+        var id = Long.parseLong(ctx.pathParam("id"));
+        var algorithm = ctx.queryParamAsClass("algorithm", String.class).getOrDefault("lttb");
+        var param     = ctx.queryParamAsClass("param",     Double.class).getOrDefault(100.0);
+        ctx.render("comparison.jte", Map.of("datasetId", id, "algorithm", algorithm, "param", param));
+      });
+
+      config.routes.get("/api/series/{id}/compare", ctx -> {
+        var id        = Long.parseLong(ctx.pathParam("id"));
+        var algorithm = ctx.queryParamAsClass("algorithm", String.class).getOrDefault("lttb");
+        var param     = ctx.queryParamAsClass("param",     Double.class).getOrDefault(100.0);
+        var reduction = switch (algorithm) {
+          case "rdp" -> Reduction.rdp(param);
+          case "pip" -> Reduction.pip((int) param.doubleValue());
+          default    -> Reduction.lttb((int) param.doubleValue());
+        };
+        ctx.json(workbench.compare(id, reduction));
+      });
     });
   }
 

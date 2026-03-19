@@ -1,9 +1,12 @@
 package com.ggalmazor.workbench;
 
+import com.ggalmazor.downsampling.Downsampling;
+import com.ggalmazor.downsampling.DoublePoint;
 import org.jooq.DSLContext;
 
 import java.util.List;
 
+import static com.ggalmazor.workbench.db.generated.Tables.DATA_POINTS;
 import static com.ggalmazor.workbench.db.generated.Tables.SERIES;
 
 public class Workbench {
@@ -12,6 +15,21 @@ public class Workbench {
 
   public Workbench(DSLContext dsl) {
     this.dsl = dsl;
+  }
+
+  public Comparison compare(long datasetId, Reduction reduction) {
+    var points = dsl.selectFrom(DATA_POINTS)
+      .where(DATA_POINTS.SERIES_ID.eq(datasetId))
+      .orderBy(DATA_POINTS.X)
+      .fetch(r -> DoublePoint.of(r.getX(), r.getY()));
+
+    var reduced = switch (reduction) {
+      case Reduction.Lttb(int buckets)   -> Downsampling.lttb(points, buckets);
+      case Reduction.Rdp(double epsilon) -> Downsampling.rdp(points, epsilon);
+      case Reduction.Pip(int targetSize) -> Downsampling.pip(points, targetSize);
+    };
+
+    return new Comparison(reduced.stream().map(p -> new Sample(p.x(), p.y())).toList());
   }
 
   public List<Dataset> listDatasets() {

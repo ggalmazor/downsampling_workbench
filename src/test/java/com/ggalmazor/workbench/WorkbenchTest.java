@@ -3,6 +3,7 @@ package com.ggalmazor.workbench;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import static com.ggalmazor.workbench.db.generated.Tables.DATA_POINTS;
 import static com.ggalmazor.workbench.db.generated.Tables.SERIES;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.*;
@@ -13,6 +14,8 @@ class WorkbenchTest {
   void setUp() {
     TestDatabase.reset();
   }
+
+  // ── listDatasets ─────────────────────────────────────────────────────────
 
   @Test
   void returns_empty_catalogue_when_no_datasets_exist() {
@@ -52,5 +55,56 @@ class WorkbenchTest {
     assertThat(dataset.xLabel(), is("Year"));
     assertThat(dataset.yLabel(), is("ppm"));
     assertThat(dataset.pointCount(), is(800L));
+  }
+
+  // ── compare ──────────────────────────────────────────────────────────────
+
+  @Test
+  void lttb_reduces_series_to_exactly_buckets_plus_two_points() {
+    var dsl = TestDatabase.dsl();
+    long id = insertSineWave(dsl, 500);
+
+    var comparison = new Workbench(dsl).compare(id, Reduction.lttb(50));
+
+    assertThat(comparison.reduced().size(), is(52)); // 50 buckets + first + last
+  }
+
+  @Test
+  void rdp_reduces_series_to_fewer_points_than_original() {
+    var dsl = TestDatabase.dsl();
+    long id = insertSineWave(dsl, 500);
+
+    var comparison = new Workbench(dsl).compare(id, Reduction.rdp(0.5));
+
+    assertThat(comparison.reduced().size(), lessThan(500));
+  }
+
+  @Test
+  void pip_reduces_series_to_exactly_the_target_size() {
+    var dsl = TestDatabase.dsl();
+    long id = insertSineWave(dsl, 500);
+
+    var comparison = new Workbench(dsl).compare(id, Reduction.pip(40));
+
+    assertThat(comparison.reduced().size(), is(40));
+  }
+
+  // ── helpers ───────────────────────────────────────────────────────────────
+
+  private long insertSineWave(org.jooq.DSLContext dsl, int n) {
+    long id = dsl.insertInto(SERIES)
+      .set(SERIES.NAME, "sine-" + n)
+      .set(SERIES.POINT_COUNT, (long) n)
+      .returningResult(SERIES.ID)
+      .fetchOne(SERIES.ID);
+
+    for (int i = 0; i < n; i++)
+      dsl.insertInto(DATA_POINTS)
+        .set(DATA_POINTS.SERIES_ID, id)
+        .set(DATA_POINTS.X, (double) i)
+        .set(DATA_POINTS.Y, Math.sin(i * Math.PI / 50.0))
+        .execute();
+
+    return id;
   }
 }
