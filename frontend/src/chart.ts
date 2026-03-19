@@ -1,18 +1,18 @@
 import uPlot from "uplot";
 
 interface ComparisonResponse {
-  original:         { x: number; y: number }[];
-  reduced:          { x: number; y: number }[];
+  original: { x: number; y: number }[];
+  reduced: { x: number; y: number }[];
   processingTimeMs: number;
   compressionRatio: number;
-  rmse:             number;
-  maxDeviation:     number;
+  rmse: number;
+  maxDeviation: number;
 }
 
 function mountChart(container: HTMLElement): void {
   const datasetId = container.dataset.datasetId!;
   const algorithm = container.dataset.algorithm ?? "lttb";
-  const param     = container.dataset.param ?? "100";
+  const param = container.dataset.param ?? "100";
 
   let currentPlot: uPlot | null = null;
   let statsEl: HTMLElement | null = null;
@@ -21,16 +21,24 @@ function mountChart(container: HTMLElement): void {
   let zoomed = false;
 
   function fetchAndRender(xMin?: number, xMax?: number): void {
-    let url = `/api/series/${datasetId}/compare?algorithm=${algorithm}&param=${param}`;
+    let url =
+      `/api/series/${datasetId}/compare?algorithm=${algorithm}&param=${param}`;
     if (xMin != null && xMax != null) url += `&xMin=${xMin}&xMax=${xMax}`;
 
     fetch(url)
-      .then(r => r.json() as Promise<ComparisonResponse>)
-      .then(data => render(data, xMin, xMax))
-      .catch(err => { console.error(err); container.textContent = `Failed to load: ${err}`; });
+      .then((r) => r.json() as Promise<ComparisonResponse>)
+      .then((data) => render(data, xMin, xMax))
+      .catch((err) => {
+        console.error(err);
+        container.textContent = `Failed to load: ${err}`;
+      });
   }
 
-  function render(data: ComparisonResponse, xMin?: number, xMax?: number): void {
+  function render(
+    data: ComparisonResponse,
+    xMin?: number,
+    xMax?: number,
+  ): void {
     if (data.original.length === 0) {
       container.innerHTML =
         `<p style="color:#888;padding:2rem;text-align:center">
@@ -42,28 +50,30 @@ function mountChart(container: HTMLElement): void {
 
     zoomed = xMin != null && xMax != null;
 
-    const reducedMap = new Map(data.reduced.map(s => [s.x, s.y]));
-    const xs     = data.original.map(s => s.x);
-    const origYs = data.original.map(s => s.y);
-    const redYs  = data.original.map(s => reducedMap.get(s.x) ?? null) as (number | null)[];
+    const reducedMap = new Map(data.reduced.map((s) => [s.x, s.y]));
+    const xs = data.original.map((s) => s.x);
+    const origYs = data.original.map((s) => s.y);
+    const redYs = data.original.map((s) =>
+      reducedMap.get(s.x) ?? null
+    ) as (number | null)[];
 
     const opts: uPlot.Options = {
-      width:  container.clientWidth || 900,
+      width: container.clientWidth || 900,
       height: 500,
       series: [
         {},
         {
-          label:  "Original",
+          label: "Original",
           stroke: "#9ca3af",
-          width:  1,
+          width: 1,
           points: { show: false },
         },
         {
-          label:    "Downsampled",
-          stroke:   "#2563eb",
-          width:    2,
+          label: "Downsampled",
+          stroke: "#2563eb",
+          width: 2,
           spanGaps: true,
-          points:   { show: true, size: 5, fill: "#2563eb" },
+          points: { show: true, size: 5, fill: "#2563eb" },
         },
       ],
       axes: [
@@ -72,7 +82,9 @@ function mountChart(container: HTMLElement): void {
       ],
       legend: { show: true },
       hooks: {
-        setSelect: [() => { userZoomed = true; }],
+        setSelect: [() => {
+          userZoomed = true;
+        }],
         setScale: [(u: uPlot, scaleKey: string) => {
           if (scaleKey !== "x" || !userZoomed) return;
           userZoomed = false;
@@ -105,28 +117,31 @@ function mountChart(container: HTMLElement): void {
   fetchAndRender();
 }
 
-function renderStats(container: HTMLElement, data: ComparisonResponse): HTMLElement {
+function renderStats(
+  container: HTMLElement,
+  data: ComparisonResponse,
+): HTMLElement {
   const stats = document.createElement("dl");
   stats.style.cssText =
     "display:flex;gap:2rem;margin:0.75rem 0 0;font-size:0.875rem;color:#555;list-style:none;padding:0";
 
   const entries: [string, string][] = [
-    ["Original points",    data.original.length.toLocaleString()],
+    ["Original points", data.original.length.toLocaleString()],
     ["Downsampled points", data.reduced.length.toLocaleString()],
-    ["Compression ratio",  data.compressionRatio.toFixed(1) + "×"],
-    ["Algorithm time",     data.processingTimeMs.toFixed(2) + " ms"],
-    ["RMSE",               data.rmse.toFixed(4)],
-    ["Max deviation",      data.maxDeviation.toFixed(4)],
+    ["Compression ratio", data.compressionRatio.toFixed(1) + "×"],
+    ["Algorithm time", data.processingTimeMs.toFixed(2) + " ms"],
+    ["RMSE", data.rmse.toFixed(4)],
+    ["Max deviation", data.maxDeviation.toFixed(4)],
   ];
 
   for (const [label, value] of entries) {
     const dt = document.createElement("dt");
     dt.style.cssText = "font-weight:600;color:#111";
-    dt.textContent   = value;
+    dt.textContent = value;
 
     const dd = document.createElement("dd");
-    dd.style.margin  = "0";
-    dd.textContent   = label;
+    dd.style.margin = "0";
+    dd.textContent = label;
 
     const item = document.createElement("div");
     item.style.cssText = "display:flex;flex-direction:column;gap:0.1rem";
