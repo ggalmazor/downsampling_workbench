@@ -32,7 +32,7 @@ public class Workbench {
     var compressionRatio = (double) original.size() / downsampled.size();
     var fitness          = measureFitness(original, downsampled);
 
-    return new Comparison(original, downsampled, elapsed, compressionRatio, fitness[0], fitness[1]);
+    return new Comparison(original, downsampled, elapsed, compressionRatio, fitness.rmse(), fitness.maxDeviation());
   }
 
   public List<Dataset> listDatasets() {
@@ -68,9 +68,11 @@ public class Workbench {
     return points.stream().map(p -> new Sample(p.x(), p.y())).toList();
   }
 
-  /** Returns [rmse, maxDeviation] by linearly interpolating the reduced series at each original x. */
-  private static double[] measureFitness(List<Sample> original, List<Sample> reduced) {
-    if (reduced.isEmpty()) return new double[]{0.0, 0.0};
+  record Fitness(double rmse, double maxDeviation) {}
+
+  /** Measures fitness by linearly interpolating the reduced series at each original x. */
+  static Fitness measureFitness(List<Sample> original, List<Sample> reduced) {
+    if (reduced.isEmpty()) return new Fitness(0.0, 0.0);
 
     var rxs = reduced.stream().mapToDouble(Sample::x).toArray();
     var rys = reduced.stream().mapToDouble(Sample::y).toArray();
@@ -85,10 +87,10 @@ public class Workbench {
       maxDeviation     = Math.max(maxDeviation, error);
     }
 
-    return new double[]{
+    return new Fitness(
       Math.sqrt(sumSquaredError / original.size()),
       maxDeviation
-    };
+    );
   }
 
   private static double interpolate(double[] xs, double[] ys, double x) {
