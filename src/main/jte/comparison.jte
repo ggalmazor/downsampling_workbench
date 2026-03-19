@@ -32,15 +32,16 @@
   <form method="get">
     <label>
       Algorithm
-      <select name="algorithm">
+      <select id="algorithm-select" name="algorithm">
         <option value="lttb" selected="${lttbSelected}">LTTB</option>
         <option value="rdp"  selected="${rdpSelected}">RDP</option>
         <option value="pip"  selected="${pipSelected}">PIP</option>
       </select>
     </label>
-    <label>
-      Parameter
-      <input type="number" name="param" value="${(int) param}" min="2" step="1">
+    <label id="param-label">
+      Buckets
+      <input id="param-input" type="number" name="param"
+             value="${(int) param}" min="2" step="1" placeholder="e.g. 100">
     </label>
     <button type="submit">Apply</button>
   </form>
@@ -50,6 +51,29 @@
        data-algorithm="${algorithm}"
        data-param="${param}">
   </div>
+
+  <script>
+    const PARAM_META = {
+      lttb: { label: "Buckets",       placeholder: "e.g. 100",  step: "1",   min: "2"  },
+      rdp:  { label: "Epsilon",       placeholder: "e.g. 1.0",  step: "any", min: "0"  },
+      pip:  { label: "Target points", placeholder: "e.g. 100",  step: "1",   min: "2"  },
+    };
+
+    const sel   = document.getElementById("algorithm-select");
+    const lbl   = document.getElementById("param-label");
+    const input = document.getElementById("param-input");
+
+    function syncParam() {
+      const meta = PARAM_META[sel.value] ?? PARAM_META.lttb;
+      lbl.firstChild.textContent = meta.label;
+      input.placeholder = meta.placeholder;
+      input.step        = meta.step;
+      input.min         = meta.min;
+    }
+
+    sel.addEventListener("change", syncParam);
+    syncParam(); // apply on page load for the pre-selected algorithm
+  </script>
 
   <script type="module" src="/static/js/workbench.js"></script>
 </body>
