@@ -1,6 +1,5 @@
 package com.ggalmazor.workbench;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import gg.jte.ContentType;
 import gg.jte.TemplateEngine;
@@ -48,8 +47,9 @@ class AppTest {
         .set(DATA_POINTS.X, (Double) null)
         .set(DATA_POINTS.Y, (Double) null)
     );
-    for (int i = 0; i < 200; i++)
+    for (int i = 0; i < 200; i++) {
       batch.bind(seriesId, (double) i, Math.sin(i * Math.PI / 50.0));
+    }
     batch.execute();
 
     var templateEngine = TemplateEngine.create(

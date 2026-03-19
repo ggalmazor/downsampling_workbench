@@ -131,8 +131,9 @@ class WorkbenchTest {
     var xs = new Workbench(dsl).compare(id, Reduction.lttb(20))
       .original().stream().map(Sample::x).toList();
 
-    for (int i = 1; i < xs.size(); i++)
+    for (int i = 1; i < xs.size(); i++) {
       assertThat(xs.get(i), greaterThanOrEqualTo(xs.get(i - 1)));
+    }
   }
 
   // endregion
@@ -276,8 +277,9 @@ class WorkbenchTest {
         .set(DATA_POINTS.X, (Double) null)
         .set(DATA_POINTS.Y, (Double) null)
     );
-    for (int i = 0; i < n; i++)
+    for (int i = 0; i < n; i++) {
       batch.bind(id, (double) i, Math.sin(i * Math.PI / 50.0));
+    }
     batch.execute();
 
     return id;
