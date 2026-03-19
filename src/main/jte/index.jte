@@ -42,7 +42,7 @@
       <tbody>
         @for(var ds : datasets)
           <tr>
-            <td><a href="/series/${ds.id()}">${ds.name()}</a></td>
+            <td><a href="/series/${ds.id()}">${ds.name()}</a> · <a href="/series/${ds.id()}/compare-all" style="font-size:0.85rem;color:#666">compare all</a></td>
             <td>${ds.description() != null ? ds.description() : ""}</td>
             <td>${ds.xLabel() != null ? ds.xLabel() : ""}</td>
             <td>${ds.yLabel() != null ? ds.yLabel() : ""}</td>

@@ -19,7 +19,11 @@ public class Workbench {
   }
 
   public Comparison compare(long datasetId, Reduction reduction) {
-    var raw = fetchDataPoints(datasetId);
+    return compare(datasetId, reduction, null, null);
+  }
+
+  public Comparison compare(long datasetId, Reduction reduction, Double xMin, Double xMax) {
+    var raw = fetchDataPoints(datasetId, xMin, xMax);
     if (raw.isEmpty())
       return new Comparison(List.of(), List.of(), 0.0, 0.0, 0.0, 0.0);
 
@@ -49,18 +53,90 @@ public class Workbench {
       ));
   }
 
-  private List<DoublePoint> fetchDataPoints(long datasetId) {
+  public MultiComparison compareAll(long datasetId, int targetPoints) {
+    return compareAll(datasetId, targetPoints, null, null);
+  }
+
+  public MultiComparison compareAll(long datasetId, int targetPoints, Double xMin, Double xMax) {
+    var raw = fetchDataPoints(datasetId, xMin, xMax);
+    if (raw.isEmpty())
+      return new MultiComparison(List.of(), List.of());
+
+    var original   = asSamples(raw);
+    var rdpEpsilon = findRdpEpsilon(raw, targetPoints);
+    var results    = List.of(
+      buildResult("lttb", "buckets", String.valueOf(targetPoints),                     raw, original, Reduction.lttb(targetPoints)),
+      buildResult("rdp",  "epsilon", String.format("%.6f", rdpEpsilon),                raw, original, Reduction.rdp(rdpEpsilon)),
+      buildResult("pip",  "target",  String.valueOf(targetPoints),                     raw, original, Reduction.pip(targetPoints))
+    );
+    return new MultiComparison(original, results);
+  }
+
+  private static MultiComparison.AlgorithmResult buildResult(
+    String name, String paramLabel, String paramValue,
+    List<DoublePoint> raw, List<Sample> original, Reduction reduction
+  ) {
+    var start   = System.nanoTime();
+    var reduced = applyReduction(raw, reduction);
+    var elapsed = (System.nanoTime() - start) / 1_000_000.0;
+
+    var downsampled      = asSamples(reduced);
+    var compressionRatio = (double) original.size() / downsampled.size();
+    var fitness          = measureFitness(original, downsampled);
+
+    return new MultiComparison.AlgorithmResult(
+      name, paramLabel, paramValue, downsampled, elapsed, compressionRatio,
+      downsampled.size(), fitness.rmse(), fitness.maxDeviation()
+    );
+  }
+
+  static double findRdpEpsilon(List<DoublePoint> points, int targetSize) {
+    double lo = 0.0;
+    double hi = points.stream().mapToDouble(DoublePoint::y).summaryStatistics().getMax()
+              - points.stream().mapToDouble(DoublePoint::y).summaryStatistics().getMin();
+    if (hi <= 0) hi = 1.0;
+
+    // Expand hi until RDP produces at most targetSize points
+    while (Downsampling.rdp(points, hi).size() > targetSize && hi < 1e15)
+      hi *= 2;
+
+    double bestEpsilon = hi;
+    int    bestDiff    = Math.abs(Downsampling.rdp(points, hi).size() - targetSize);
+
+    for (int i = 0; i < 30 && bestDiff > 0; i++) {
+      double mid  = (lo + hi) / 2;
+      int    size = Downsampling.rdp(points, mid).size();
+      int    diff = Math.abs(size - targetSize);
+
+      if (diff < bestDiff) {
+        bestDiff    = diff;
+        bestEpsilon = mid;
+      }
+
+      if (size > targetSize) lo = mid;
+      else                   hi = mid;
+    }
+
+    return bestEpsilon;
+  }
+
+  private List<DoublePoint> fetchDataPoints(long datasetId, Double xMin, Double xMax) {
+    var condition = DATA_POINTS.SERIES_ID.eq(datasetId);
+    if (xMin != null) condition = condition.and(DATA_POINTS.X.ge(xMin));
+    if (xMax != null) condition = condition.and(DATA_POINTS.X.le(xMax));
+
     return dsl.selectFrom(DATA_POINTS)
-      .where(DATA_POINTS.SERIES_ID.eq(datasetId))
+      .where(condition)
       .orderBy(DATA_POINTS.X)
       .fetch(r -> DoublePoint.of(r.getX(), r.getY()));
   }
 
   private static List<DoublePoint> applyReduction(List<DoublePoint> points, Reduction reduction) {
+    int n = points.size();
     return switch (reduction) {
-      case Reduction.Lttb(int buckets)   -> Downsampling.lttb(points, buckets);
+      case Reduction.Lttb(int buckets)   -> n <= buckets + 2 ? points : Downsampling.lttb(points, buckets);
       case Reduction.Rdp(double epsilon) -> Downsampling.rdp(points, epsilon);
-      case Reduction.Pip(int targetSize) -> Downsampling.pip(points, targetSize);
+      case Reduction.Pip(int targetSize) -> n <= targetSize  ? points : Downsampling.pip(points, targetSize);
     };
   }
 

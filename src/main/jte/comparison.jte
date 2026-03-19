@@ -23,10 +23,15 @@
     button { padding: 0.45rem 1.1rem; background: #2563eb; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 0.95rem; }
     button:hover { background: #1d4ed8; }
     #chart { width: 100%; }
+    .reset-zoom { margin-top: 0.75rem; padding: 0.35rem 0.9rem; background: #f3f4f6; color: #374151; border: 1px solid #d1d5db; border-radius: 4px; cursor: pointer; font-size: 0.85rem; }
+    .reset-zoom:hover { background: #e5e7eb; }
   </style>
 </head>
 <body>
-  <a href="/">← All datasets</a>
+  <div style="display:flex;gap:1.5rem">
+    <a href="/">← All datasets</a>
+    <a href="/series/${datasetId}/compare-all">Compare all algorithms</a>
+  </div>
   <h1>Downsampled series</h1>
 
   <form method="get">

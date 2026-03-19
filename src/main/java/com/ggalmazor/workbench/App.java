@@ -65,12 +65,28 @@ public class App {
         ctx.render("comparison.jte", Map.of("datasetId", id, "algorithm", algorithm, "param", param));
       });
 
+      config.routes.get("/series/{id}/compare-all", ctx -> {
+        var id           = Long.parseLong(ctx.pathParam("id"));
+        var targetPoints = ctx.queryParamAsClass("targetPoints", Integer.class).getOrDefault(100);
+        ctx.render("compare-all.jte", Map.of("datasetId", id, "targetPoints", targetPoints));
+      });
+
+      config.routes.get("/api/series/{id}/compare-all", ctx -> {
+        var id           = Long.parseLong(ctx.pathParam("id"));
+        var targetPoints = ctx.queryParamAsClass("targetPoints", Integer.class).getOrDefault(100);
+        var xMin         = ctx.queryParam("xMin") != null ? Double.parseDouble(ctx.queryParam("xMin")) : null;
+        var xMax         = ctx.queryParam("xMax") != null ? Double.parseDouble(ctx.queryParam("xMax")) : null;
+        ctx.json(workbench.compareAll(id, targetPoints, xMin, xMax));
+      });
+
       config.routes.get("/api/series/{id}/compare", ctx -> {
         var id        = Long.parseLong(ctx.pathParam("id"));
         var algorithm = ctx.queryParamAsClass("algorithm", String.class).getOrDefault("lttb");
         var param     = ctx.queryParamAsClass("param",     Double.class).getOrDefault(100.0);
+        var xMin      = ctx.queryParam("xMin") != null ? Double.parseDouble(ctx.queryParam("xMin")) : null;
+        var xMax      = ctx.queryParam("xMax") != null ? Double.parseDouble(ctx.queryParam("xMax")) : null;
         var reduction = Reduction.from(algorithm, param);
-        ctx.json(workbench.compare(id, reduction));
+        ctx.json(workbench.compare(id, reduction, xMin, xMax));
       });
     });
   }
