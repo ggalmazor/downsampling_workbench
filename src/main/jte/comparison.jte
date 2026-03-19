@@ -63,16 +63,17 @@
     const lbl   = document.getElementById("param-label");
     const input = document.getElementById("param-input");
 
-    function syncParam() {
+    function syncParam(clearValue = false) {
       const meta = PARAM_META[sel.value] ?? PARAM_META.lttb;
       lbl.firstChild.textContent = meta.label;
       input.placeholder = meta.placeholder;
       input.step        = meta.step;
       input.min         = meta.min;
+      if (clearValue) input.value = "";
     }
 
-    sel.addEventListener("change", syncParam);
-    syncParam(); // apply on page load for the pre-selected algorithm
+    sel.addEventListener("change", () => syncParam(true));
+    syncParam(); // apply on page load without clearing the current value
   </script>
 
   <script type="module" src="/static/js/workbench.js"></script>
