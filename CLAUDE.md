@@ -125,6 +125,15 @@ host=localhost, port=5432, db=workbench, user=workbench, password=workbench.
 - Zoom-to-re-downsample via uPlot's `setSelect` hook (fires only on user
   drag-select, not programmatic scale changes).
 
+## Commit conventions
+
+- **Cohesive small chunks** — each commit should be a single logical change.
+- **Do not sign commits as Claude** — no `Co-Authored-By` trailer.
+- **Run all checks before committing**: `./gradlew checkstyleMain checkstyleTest
+  test`, `deno lint`, `deno check`, `deno task build:frontend`.
+- Commit message: short imperative summary (1 line), optional blank line +
+  body for context.
+
 ## Database
 
 - **PostgreSQL 17** via Docker Compose.
