@@ -39,7 +39,7 @@ function renderChart(container: HTMLElement, data: ComparisonResponse): void {
 
   const opts: uPlot.Options = {
     width:  container.clientWidth || 900,
-    height: 960,
+    height: 500,
     series: [
       {},
       {
@@ -49,10 +49,11 @@ function renderChart(container: HTMLElement, data: ComparisonResponse): void {
         points: { show: false },
       },
       {
-        label:  "Downsampled",
-        stroke: "#2563eb",
-        width:  2,
-        points: { show: true, size: 5, fill: "#2563eb" },
+        label:    "Downsampled",
+        stroke:   "#2563eb",
+        width:    2,
+        spanGaps: true,
+        points:   { show: true, size: 5, fill: "#2563eb" },
       },
     ],
     axes: [
