@@ -13,6 +13,7 @@ plugins {
     application
     id("org.flywaydb.flyway") version "12.1.1"
     id("nu.studer.jooq") version "10.2.1"
+    checkstyle
 }
 
 group = "com.ggalmazor"
@@ -30,6 +31,12 @@ application {
 
 repositories {
     mavenCentral()
+}
+
+checkstyle {
+    toolVersion = "10.25.0"
+    configFile = file("config/checkstyle/checkstyle.xml")
+    configDirectory = file("config/checkstyle")
 }
 
 // ---------------------------------------------------------------------------
@@ -132,17 +139,12 @@ jooq {
                     }
                     target.apply {
                         packageName = "com.ggalmazor.workbench.db.generated"
-                        directory = layout.buildDirectory.dir("generated/jooq").get().asFile.path
+                        directory = "src/main/java"
                     }
                 }
             }
         }
     }
-}
-
-// Generated sources must be on the compile classpath even without auto-gen.
-sourceSets.main {
-    java.srcDir(layout.buildDirectory.dir("generated/jooq"))
 }
 
 // generateJooq depends on migrations being applied first.
