@@ -2,6 +2,7 @@ package com.ggalmazor.workbench;
 
 import java.util.List;
 
+/** Result of comparing all three algorithms against the same dataset. */
 public record MultiComparison(
   List<Sample> original,
   List<AlgorithmResult> results

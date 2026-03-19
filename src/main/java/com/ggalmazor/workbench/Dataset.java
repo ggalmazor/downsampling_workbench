@@ -1,5 +1,6 @@
 package com.ggalmazor.workbench;
 
+/** Metadata for an ingested time-series dataset. */
 public record Dataset(
   long id,
   String name,

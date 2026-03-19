@@ -17,10 +17,12 @@ import org.slf4j.LoggerFactory;
 import java.nio.file.Path;
 import java.util.Map;
 
+/** Application entry point: configures Javalin routes and starts the HTTP server. */
 public class App {
 
   private static final Logger log = LoggerFactory.getLogger(App.class);
 
+  /** Starts the Downsampling Workbench server. */
   public static void main(String[] args) {
     var env = System.getenv();
 
