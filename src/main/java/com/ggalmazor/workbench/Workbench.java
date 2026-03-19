@@ -19,32 +19,20 @@ public class Workbench {
   }
 
   public Comparison compare(long datasetId, Reduction reduction) {
-    var points = dsl.selectFrom(DATA_POINTS)
-      .where(DATA_POINTS.SERIES_ID.eq(datasetId))
-      .orderBy(DATA_POINTS.X)
-      .fetch(r -> DoublePoint.of(r.getX(), r.getY()));
-
-    if (points.isEmpty())
+    var raw = fetchDataPoints(datasetId);
+    if (raw.isEmpty())
       return new Comparison(List.of(), List.of(), 0.0, 0.0, 0.0, 0.0);
 
-    var start = System.nanoTime();
-    var reduced = switch (reduction) {
-      case Reduction.Lttb(int buckets)   -> Downsampling.lttb(points, buckets);
-      case Reduction.Rdp(double epsilon) -> Downsampling.rdp(points, epsilon);
-      case Reduction.Pip(int targetSize) -> Downsampling.pip(points, targetSize);
-    };
-    var processingTimeMs = (System.nanoTime() - start) / 1_000_000.0;
+    var start   = System.nanoTime();
+    var reduced = applyReduction(raw, reduction);
+    var elapsed = (System.nanoTime() - start) / 1_000_000.0;
 
-    var originalSamples  = points.stream().map(p -> new Sample(p.x(), p.y())).toList();
-    var reducedSamples   = reduced.stream().map(p -> new Sample(p.x(), p.y())).toList();
-    var compressionRatio = (double) originalSamples.size() / reducedSamples.size();
-    var fitness          = computeFitness(originalSamples, reducedSamples);
+    var original         = asSamples(raw);
+    var downsampled      = asSamples(reduced);
+    var compressionRatio = (double) original.size() / downsampled.size();
+    var fitness          = measureFitness(original, downsampled);
 
-    return new Comparison(
-      originalSamples, reducedSamples,
-      processingTimeMs, compressionRatio,
-      fitness[0], fitness[1]
-    );
+    return new Comparison(original, downsampled, elapsed, compressionRatio, fitness[0], fitness[1]);
   }
 
   public List<Dataset> listDatasets() {
@@ -61,8 +49,27 @@ public class Workbench {
       ));
   }
 
+  private List<DoublePoint> fetchDataPoints(long datasetId) {
+    return dsl.selectFrom(DATA_POINTS)
+      .where(DATA_POINTS.SERIES_ID.eq(datasetId))
+      .orderBy(DATA_POINTS.X)
+      .fetch(r -> DoublePoint.of(r.getX(), r.getY()));
+  }
+
+  private static List<DoublePoint> applyReduction(List<DoublePoint> points, Reduction reduction) {
+    return switch (reduction) {
+      case Reduction.Lttb(int buckets)   -> Downsampling.lttb(points, buckets);
+      case Reduction.Rdp(double epsilon) -> Downsampling.rdp(points, epsilon);
+      case Reduction.Pip(int targetSize) -> Downsampling.pip(points, targetSize);
+    };
+  }
+
+  private static List<Sample> asSamples(List<DoublePoint> points) {
+    return points.stream().map(p -> new Sample(p.x(), p.y())).toList();
+  }
+
   /** Returns [rmse, maxDeviation] by linearly interpolating the reduced series at each original x. */
-  private static double[] computeFitness(List<Sample> original, List<Sample> reduced) {
+  private static double[] measureFitness(List<Sample> original, List<Sample> reduced) {
     if (reduced.isEmpty()) return new double[]{0.0, 0.0};
 
     var rxs = reduced.stream().mapToDouble(Sample::x).toArray();
@@ -72,21 +79,8 @@ public class Workbench {
     double maxDeviation    = 0.0;
 
     for (var p : original) {
-      int idx = Arrays.binarySearch(rxs, p.x());
-      double yInterp;
-      if (idx >= 0) {
-        yInterp = rys[idx];
-      } else {
-        int hi = -(idx + 1);
-        int lo = hi - 1;
-        if      (lo < 0)           yInterp = rys[0];
-        else if (hi >= rxs.length) yInterp = rys[rxs.length - 1];
-        else {
-          double t = (p.x() - rxs[lo]) / (rxs[hi] - rxs[lo]);
-          yInterp = rys[lo] + t * (rys[hi] - rys[lo]);
-        }
-      }
-      double error = Math.abs(p.y() - yInterp);
+      double yInterp = interpolate(rxs, rys, p.x());
+      double error   = Math.abs(p.y() - yInterp);
       sumSquaredError += error * error;
       maxDeviation     = Math.max(maxDeviation, error);
     }
@@ -95,5 +89,18 @@ public class Workbench {
       Math.sqrt(sumSquaredError / original.size()),
       maxDeviation
     };
+  }
+
+  private static double interpolate(double[] xs, double[] ys, double x) {
+    int idx = Arrays.binarySearch(xs, x);
+    if (idx >= 0) return ys[idx];
+
+    int hi = -(idx + 1);
+    int lo = hi - 1;
+    if (lo < 0)           return ys[0];
+    if (hi >= xs.length)  return ys[xs.length - 1];
+
+    double t = (x - xs[lo]) / (xs[hi] - xs[lo]);
+    return ys[lo] + t * (ys[hi] - ys[lo]);
   }
 }
