@@ -7,6 +7,7 @@
   },
   "tasks": {
     "build:frontend": "deno run --allow-read --allow-write --allow-env --allow-net --allow-run frontend/build.ts",
-    "watch:frontend": "deno run --allow-read --allow-write --allow-env --allow-net --allow-run --watch=frontend/src frontend/build.ts"
+    "watch:frontend": "deno run --allow-read --allow-write --allow-env --allow-net --allow-run --watch=frontend/src frontend/build.ts",
+    "ingest":         "deno run --allow-read --allow-env --allow-net scripts/ingest.ts"
   }
 }

@@ -19,6 +19,15 @@ function mountChart(container: HTMLElement): void {
 function renderChart(container: HTMLElement, data: ComparisonResponse): void {
   container.innerHTML = "";
 
+  if (data.original.length === 0) {
+    container.innerHTML =
+      `<p style="color:#888;padding:2rem;text-align:center">
+         No data points found for this series.<br>
+         Run <code>deno task ingest</code> to load test datasets.
+       </p>`;
+    return;
+  }
+
   const origXs = data.original.map(s => s.x);
   const origYs = data.original.map(s => s.y);
   const redXs  = data.reduced.map(s => s.x);
