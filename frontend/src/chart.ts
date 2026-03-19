@@ -1,8 +1,10 @@
 import uPlot from "uplot";
 
 interface ComparisonResponse {
-  original: { x: number; y: number }[];
-  reduced:  { x: number; y: number }[];
+  original:         { x: number; y: number }[];
+  reduced:          { x: number; y: number }[];
+  processingTimeMs: number;
+  compressionRatio: number;
 }
 
 function mountChart(container: HTMLElement): void {
@@ -64,6 +66,37 @@ function renderChart(container: HTMLElement, data: ComparisonResponse): void {
   };
 
   new uPlot(opts, [xs, origYs, redYs], container);
+  renderStats(container, data);
+}
+
+function renderStats(container: HTMLElement, data: ComparisonResponse): void {
+  const stats = document.createElement("dl");
+  stats.style.cssText =
+    "display:flex;gap:2rem;margin:0.75rem 0 0;font-size:0.875rem;color:#555;list-style:none;padding:0";
+
+  const entries: [string, string][] = [
+    ["Original points",    data.original.length.toLocaleString()],
+    ["Downsampled points", data.reduced.length.toLocaleString()],
+    ["Compression ratio",  data.compressionRatio.toFixed(1) + "×"],
+    ["Algorithm time",     data.processingTimeMs.toFixed(2) + " ms"],
+  ];
+
+  for (const [label, value] of entries) {
+    const dt = document.createElement("dt");
+    dt.style.cssText = "font-weight:600;color:#111";
+    dt.textContent   = value;
+
+    const dd = document.createElement("dd");
+    dd.style.margin  = "0";
+    dd.textContent   = label;
+
+    const item = document.createElement("div");
+    item.style.cssText = "display:flex;flex-direction:column;gap:0.1rem";
+    item.append(dt, dd);
+    stats.appendChild(item);
+  }
+
+  container.appendChild(stats);
 }
 
 document.querySelectorAll<HTMLElement>("[data-dataset-id]").forEach(mountChart);

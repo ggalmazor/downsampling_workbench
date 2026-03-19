@@ -24,17 +24,20 @@ public class Workbench {
       .fetch(r -> DoublePoint.of(r.getX(), r.getY()));
 
     if (points.isEmpty())
-      return new Comparison(List.of(), List.of());
+      return new Comparison(List.of(), List.of(), 0.0, 0.0);
 
+    var start = System.nanoTime();
     var reduced = switch (reduction) {
       case Reduction.Lttb(int buckets)   -> Downsampling.lttb(points, buckets);
       case Reduction.Rdp(double epsilon) -> Downsampling.rdp(points, epsilon);
       case Reduction.Pip(int targetSize) -> Downsampling.pip(points, targetSize);
     };
+    var processingTimeMs = (System.nanoTime() - start) / 1_000_000.0;
 
-    var originalSamples = points.stream().map(p -> new Sample(p.x(), p.y())).toList();
-    var reducedSamples  = reduced.stream().map(p -> new Sample(p.x(), p.y())).toList();
-    return new Comparison(originalSamples, reducedSamples);
+    var originalSamples  = points.stream().map(p -> new Sample(p.x(), p.y())).toList();
+    var reducedSamples   = reduced.stream().map(p -> new Sample(p.x(), p.y())).toList();
+    var compressionRatio = (double) originalSamples.size() / reducedSamples.size();
+    return new Comparison(originalSamples, reducedSamples, processingTimeMs, compressionRatio);
   }
 
   public List<Dataset> listDatasets() {

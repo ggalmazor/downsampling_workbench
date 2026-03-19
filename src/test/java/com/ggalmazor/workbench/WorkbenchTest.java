@@ -113,6 +113,29 @@ class WorkbenchTest {
       assertThat(xs.get(i), greaterThanOrEqualTo(xs.get(i - 1)));
   }
 
+  // ── reduction statistics ─────────────────────────────────────────────────
+
+  @Test
+  void comparison_records_non_negative_processing_time() {
+    var dsl = TestDatabase.dsl();
+    long id = insertSineWave(dsl, 200);
+
+    var comparison = new Workbench(dsl).compare(id, Reduction.lttb(50));
+
+    assertThat(comparison.processingTimeMs(), greaterThanOrEqualTo(0.0));
+  }
+
+  @Test
+  void compression_ratio_equals_original_count_over_reduced_count() {
+    var dsl = TestDatabase.dsl();
+    long id = insertSineWave(dsl, 200);
+
+    var comparison = new Workbench(dsl).compare(id, Reduction.lttb(50));
+
+    double expected = 200.0 / comparison.reduced().size();
+    assertThat(comparison.compressionRatio(), is(expected));
+  }
+
   // ── helpers ───────────────────────────────────────────────────────────────
 
   private long insertSineWave(org.jooq.DSLContext dsl, int n) {
