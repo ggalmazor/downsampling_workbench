@@ -5,6 +5,9 @@ import com.zaxxer.hikari.HikariDataSource;
 import org.flywaydb.core.Flyway;
 import org.jooq.DSLContext;
 import org.jooq.SQLDialect;
+import org.jooq.conf.MappedSchema;
+import org.jooq.conf.RenderMapping;
+import org.jooq.conf.Settings;
 import org.jooq.impl.DSL;
 
 import javax.sql.DataSource;
@@ -16,6 +19,12 @@ import javax.sql.DataSource;
  * <p>Connection parameters are resolved from system properties set by
  * Gradle's {@code test} task (which reads them from {@code .env}), falling
  * back to environment variables and then hardcoded defaults.
+ *
+ * <p>The pool connects to the default ({@code public}) schema so that
+ * connections survive Flyway's clean/migrate cycle on {@code workbench_test}.
+ * A jOOQ {@link RenderMapping} transparently rewrites every {@code "public"}
+ * schema reference in generated SQL to {@code "workbench_test"}, keeping
+ * test data fully isolated from the live schema.
  *
  * <p>Call {@link #reset()} in {@code @BeforeEach} to wipe and re-migrate
  * the schema, giving every test a clean slate.
@@ -35,7 +44,12 @@ public final class TestDatabase {
   private static final DataSource DATA_SOURCE = buildDataSource();
 
   public static DSLContext dsl() {
-    return DSL.using(DATA_SOURCE, SQLDialect.POSTGRES);
+    var settings = new Settings()
+      .withRenderMapping(new RenderMapping()
+        .withSchemata(new MappedSchema()
+          .withInput("public")
+          .withOutput(SCHEMA)));
+    return DSL.using(DATA_SOURCE, SQLDialect.POSTGRES, settings);
   }
 
   /**
@@ -63,7 +77,7 @@ public final class TestDatabase {
 
   private static DataSource buildDataSource() {
     var config = new HikariConfig();
-    config.setJdbcUrl(BASE_URL + "?currentSchema=" + SCHEMA);
+    config.setJdbcUrl(BASE_URL);
     config.setUsername(USER);
     config.setPassword(PASSWORD);
     return new HikariDataSource(config);
