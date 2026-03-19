@@ -23,13 +23,18 @@ public class Workbench {
       .orderBy(DATA_POINTS.X)
       .fetch(r -> DoublePoint.of(r.getX(), r.getY()));
 
+    if (points.isEmpty())
+      return new Comparison(List.of(), List.of());
+
     var reduced = switch (reduction) {
       case Reduction.Lttb(int buckets)   -> Downsampling.lttb(points, buckets);
       case Reduction.Rdp(double epsilon) -> Downsampling.rdp(points, epsilon);
       case Reduction.Pip(int targetSize) -> Downsampling.pip(points, targetSize);
     };
 
-    return new Comparison(reduced.stream().map(p -> new Sample(p.x(), p.y())).toList());
+    var originalSamples = points.stream().map(p -> new Sample(p.x(), p.y())).toList();
+    var reducedSamples  = reduced.stream().map(p -> new Sample(p.x(), p.y())).toList();
+    return new Comparison(originalSamples, reducedSamples);
   }
 
   public List<Dataset> listDatasets() {

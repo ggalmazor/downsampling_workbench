@@ -48,7 +48,11 @@ public class App {
 
     return Javalin.create(config -> {
       config.fileRenderer(new JavalinJte(templateEngine));
-      config.staticFiles.add("/static", Location.CLASSPATH);
+      config.staticFiles.add(sf -> {
+        sf.hostedPath = "/static";
+        sf.directory  = "/static";
+        sf.location   = Location.CLASSPATH;
+      });
 
       config.routes.get("/", ctx ->
         ctx.render("index.jte", Map.of("datasets", workbench.listDatasets()))

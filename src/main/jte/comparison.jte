@@ -1,6 +1,9 @@
 @param long datasetId
 @param String algorithm
 @param double param
+!{boolean lttbSelected = "lttb".equals(algorithm);}
+!{boolean rdpSelected  = "rdp".equals(algorithm);}
+!{boolean pipSelected  = "pip".equals(algorithm);}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -30,9 +33,9 @@
     <label>
       Algorithm
       <select name="algorithm">
-        <option value="lttb" ${ algorithm.equals("lttb") ? "selected" : "" }>LTTB</option>
-        <option value="rdp"  ${ algorithm.equals("rdp")  ? "selected" : "" }>RDP</option>
-        <option value="pip"  ${ algorithm.equals("pip")  ? "selected" : "" }>PIP</option>
+        <option value="lttb" selected="${lttbSelected}">LTTB</option>
+        <option value="rdp"  selected="${rdpSelected}">RDP</option>
+        <option value="pip"  selected="${pipSelected}">PIP</option>
       </select>
     </label>
     <label>
