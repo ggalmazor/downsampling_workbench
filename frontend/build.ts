@@ -1,5 +1,5 @@
-import * as esbuild from "npm:esbuild@0.25.1";
-import { denoPlugins } from "jsr:@luca/esbuild-deno-loader@0.11.1";
+import * as esbuild from "esbuild";
+import { denoPlugins } from "@luca/esbuild-deno-loader";
 
 const shared = {
   plugins: [...denoPlugins({ configPath: `${Deno.cwd()}/deno.json` })],

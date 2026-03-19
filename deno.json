@@ -1,13 +1,17 @@
 {
   "compilerOptions": {
-    "lib": ["dom", "dom.iterable", "esnext"]
+    "lib": ["deno.ns", "dom", "dom.iterable", "esnext"]
   },
   "imports": {
-    "uplot": "npm:uplot@1.6.31"
+    "uplot": "npm:uplot@1.6.31",
+    "esbuild": "npm:esbuild@0.25.1",
+    "@luca/esbuild-deno-loader": "jsr:@luca/esbuild-deno-loader@0.11.1",
+    "postgres": "npm:postgres@3",
+    "fflate": "npm:fflate@0.8.2"
   },
   "tasks": {
     "build:frontend": "deno run --allow-read --allow-write --allow-env --allow-net --allow-run frontend/build.ts",
     "watch:frontend": "deno run --allow-read --allow-write --allow-env --allow-net --allow-run --watch=frontend/src frontend/build.ts",
-    "ingest":         "deno run --allow-read --allow-env --allow-net scripts/ingest.ts"
+    "ingest": "deno run --allow-read --allow-env --allow-net scripts/ingest.ts"
   }
 }
