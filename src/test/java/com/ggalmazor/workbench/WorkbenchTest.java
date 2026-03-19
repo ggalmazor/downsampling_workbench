@@ -15,7 +15,7 @@ class WorkbenchTest {
     TestDatabase.reset();
   }
 
-  // ── listDatasets ─────────────────────────────────────────────────────────
+  // region listDatasets
 
   @Test
   void returns_empty_catalogue_when_no_datasets_exist() {
@@ -57,7 +57,9 @@ class WorkbenchTest {
     assertThat(dataset.pointCount(), is(800L));
   }
 
-  // ── compare ──────────────────────────────────────────────────────────────
+  // endregion
+
+  // region compare
 
   @Test
   void lttb_reduces_series_to_exactly_buckets_plus_two_points() {
@@ -89,7 +91,9 @@ class WorkbenchTest {
     assertThat(comparison.reduced().size(), is(40));
   }
 
-  // ── original series ───────────────────────────────────────────────────────
+  // endregion
+
+  // region original series
 
   @Test
   void comparison_includes_every_original_point() {
@@ -113,7 +117,9 @@ class WorkbenchTest {
       assertThat(xs.get(i), greaterThanOrEqualTo(xs.get(i - 1)));
   }
 
-  // ── reduction statistics ─────────────────────────────────────────────────
+  // endregion
+
+  // region reduction statistics
 
   @Test
   void comparison_records_non_negative_processing_time() {
@@ -136,7 +142,9 @@ class WorkbenchTest {
     assertThat(comparison.compressionRatio(), is(expected));
   }
 
-  // ── helpers ───────────────────────────────────────────────────────────────
+  // endregion
+
+  // region helpers
 
   private long insertSineWave(org.jooq.DSLContext dsl, int n) {
     long id = dsl.insertInto(SERIES)
@@ -154,4 +162,6 @@ class WorkbenchTest {
 
     return id;
   }
+
+  // endregion
 }
