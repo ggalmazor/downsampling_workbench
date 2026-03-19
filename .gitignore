@@ -1,0 +1,28 @@
+# Gradle
+.gradle/
+build/
+
+# Java
+*.class
+out/
+
+# Deno
+.deno/
+
+# Test data (pulled from public sources, never committed)
+data/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Secrets / local overrides
+.env
+.env.local
