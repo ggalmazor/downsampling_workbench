@@ -14,6 +14,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.nio.file.Path;
+import java.util.Map;
 
 public class App {
 
@@ -42,9 +43,15 @@ public class App {
   }
 
   static Javalin buildApp(DSLContext dsl, TemplateEngine templateEngine) {
+    var workbench = new Workbench(dsl);
+
     return Javalin.create(config -> {
       config.fileRenderer(new JavalinJte(templateEngine));
-      config.routes.get("/", ctx -> ctx.render("index.jte"));
+      config.staticFiles.add("/static", io.javalin.http.staticfiles.Location.CLASSPATH);
+
+      config.routes.get("/", ctx ->
+        ctx.render("index.jte", Map.of("datasets", workbench.listDatasets()))
+      );
     });
   }
 
