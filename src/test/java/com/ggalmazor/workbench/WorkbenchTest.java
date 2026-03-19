@@ -89,6 +89,30 @@ class WorkbenchTest {
     assertThat(comparison.reduced().size(), is(40));
   }
 
+  // ── original series ───────────────────────────────────────────────────────
+
+  @Test
+  void comparison_includes_every_original_point() {
+    var dsl = TestDatabase.dsl();
+    long id = insertSineWave(dsl, 300);
+
+    var comparison = new Workbench(dsl).compare(id, Reduction.lttb(50));
+
+    assertThat(comparison.original().size(), is(300));
+  }
+
+  @Test
+  void original_points_are_ordered_by_x() {
+    var dsl = TestDatabase.dsl();
+    long id = insertSineWave(dsl, 100);
+
+    var xs = new Workbench(dsl).compare(id, Reduction.lttb(20))
+      .original().stream().map(Sample::x).toList();
+
+    for (int i = 1; i < xs.size(); i++)
+      assertThat(xs.get(i), greaterThanOrEqualTo(xs.get(i - 1)));
+  }
+
   // ── helpers ───────────────────────────────────────────────────────────────
 
   private long insertSineWave(org.jooq.DSLContext dsl, int n) {
