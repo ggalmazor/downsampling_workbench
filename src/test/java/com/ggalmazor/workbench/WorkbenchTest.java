@@ -122,6 +122,28 @@ class WorkbenchTest {
   // region reduction statistics
 
   @Test
+  void fitness_statistics_are_non_negative() {
+    var dsl = TestDatabase.dsl();
+    long id = insertSineWave(dsl, 300);
+
+    var comparison = new Workbench(dsl).compare(id, Reduction.lttb(50));
+
+    assertThat(comparison.rmse(),         greaterThanOrEqualTo(0.0));
+    assertThat(comparison.maxDeviation(), greaterThanOrEqualTo(0.0));
+  }
+
+  @Test
+  void more_buckets_produces_lower_or_equal_rmse() {
+    var dsl = TestDatabase.dsl();
+    long id = insertSineWave(dsl, 500);
+
+    double coarseRmse = new Workbench(dsl).compare(id, Reduction.lttb(10)).rmse();
+    double fineRmse   = new Workbench(dsl).compare(id, Reduction.lttb(100)).rmse();
+
+    assertThat(fineRmse, lessThanOrEqualTo(coarseRmse));
+  }
+
+  @Test
   void comparison_records_non_negative_processing_time() {
     var dsl = TestDatabase.dsl();
     long id = insertSineWave(dsl, 200);

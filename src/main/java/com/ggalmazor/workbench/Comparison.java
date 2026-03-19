@@ -6,5 +6,7 @@ public record Comparison(
   List<Sample> original,
   List<Sample> reduced,
   double processingTimeMs,
-  double compressionRatio
+  double compressionRatio,
+  double rmse,
+  double maxDeviation
 ) {}

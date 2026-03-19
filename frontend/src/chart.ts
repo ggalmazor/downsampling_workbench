@@ -5,6 +5,8 @@ interface ComparisonResponse {
   reduced:          { x: number; y: number }[];
   processingTimeMs: number;
   compressionRatio: number;
+  rmse:             number;
+  maxDeviation:     number;
 }
 
 function mountChart(container: HTMLElement): void {
@@ -79,6 +81,8 @@ function renderStats(container: HTMLElement, data: ComparisonResponse): void {
     ["Downsampled points", data.reduced.length.toLocaleString()],
     ["Compression ratio",  data.compressionRatio.toFixed(1) + "×"],
     ["Algorithm time",     data.processingTimeMs.toFixed(2) + " ms"],
+    ["RMSE",               data.rmse.toFixed(4)],
+    ["Max deviation",      data.maxDeviation.toFixed(4)],
   ];
 
   for (const [label, value] of entries) {
