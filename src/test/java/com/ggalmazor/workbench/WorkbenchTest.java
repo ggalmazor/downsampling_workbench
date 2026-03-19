@@ -175,12 +175,15 @@ class WorkbenchTest {
       .returningResult(SERIES.ID)
       .fetchOne(SERIES.ID);
 
-    for (int i = 0; i < n; i++)
+    var batch = dsl.batch(
       dsl.insertInto(DATA_POINTS)
-        .set(DATA_POINTS.SERIES_ID, id)
-        .set(DATA_POINTS.X, (double) i)
-        .set(DATA_POINTS.Y, Math.sin(i * Math.PI / 50.0))
-        .execute();
+        .set(DATA_POINTS.SERIES_ID, (Long) null)
+        .set(DATA_POINTS.X, (Double) null)
+        .set(DATA_POINTS.Y, (Double) null)
+    );
+    for (int i = 0; i < n; i++)
+      batch.bind(id, (double) i, Math.sin(i * Math.PI / 50.0));
+    batch.execute();
 
     return id;
   }
